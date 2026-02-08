@@ -1,13 +1,13 @@
 import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
+import { Redis } from "ioredis";
 
 export const app = new App<State>();
 
 app.use(staticFiles());
 
-// Pass a shared value from a middleware
 app.use(async (ctx) => {
-  ctx.state.shared = "hello";
+  ctx.state.redis = new Redis();
   return await ctx.next();
 });
 

@@ -1,13 +1,24 @@
-import { useSignal } from "@preact/signals";
 import { Head } from "fresh/runtime";
 import { define } from "../utils.ts";
-import Counter from "../islands/Counter.tsx";
+import { page } from "fresh";
 
-export default define.page(function Home(ctx) {
-  const count = useSignal(3);
+interface IndexData {
+  counter: number;
+}
 
-  console.log("Shared value " + ctx.state.shared);
+export const handler = define.handlers<IndexData>({
+  async GET(ctx) {
+    const counter = Number(await ctx.state.redis.get("fresh:counter") ?? "0");
+    return page<IndexData>({ counter });
+  },
+  async POST(ctx) {
+    await ctx.state.redis.incr("fresh:counter");
+    const counter = Number(await ctx.state.redis.get("fresh:counter") ?? "0");
+    return page<IndexData>({ counter });
+  },
+});
 
+export default define.page<typeof handler>(({ data }) => {
   return (
     <div class="px-4 py-8 mx-auto fresh-gradient min-h-screen">
       <Head>
@@ -26,7 +37,20 @@ export default define.page(function Home(ctx) {
           Try updating this message in the
           <code class="mx-2">./routes/index.tsx</code> file, and refresh.
         </p>
-        <Counter count={count} />
+        <form action="/" method="POST" class="my-6">
+          <button
+            type="submit"
+            class="px-6 py-3 bg-blue-500 text-white font-semibold rounded hover:bg-blue-600"
+          >
+            Increment Counter
+          </button>
+        </form>
+        <div class="my-4 p-4 bg-gray-100 rounded">
+          <h3 class="text-lg font-semibold mb-2">Counter</h3>
+          <p class="text-sm mt-2">
+            Value: {data.counter}
+          </p>
+        </div>
       </div>
     </div>
   );
