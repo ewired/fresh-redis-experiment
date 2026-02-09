@@ -1,6 +1,9 @@
-import { Redis } from "ioredis";
+import { createClient } from "redis";
 
-const redis = new Redis();
+const redis = await createClient();
+redis.on("error", (err: Error) => console.log("Redis Client Error", err));
+await redis.connect();
+
 const key = "fresh:counter";
 
 console.log("=== Redis Counter Test ===");

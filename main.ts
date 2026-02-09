@@ -1,13 +1,16 @@
 import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
-import { Redis } from "ioredis";
+import { createClient } from "redis";
 
 export const app = new App<State>();
 
 app.use(staticFiles());
 
 app.use(async (ctx) => {
-  ctx.state.redis = new Redis();
+  const redis = await createClient();
+  redis.on("error", (err: Error) => console.log("Redis Client Error", err));
+  await redis.connect();
+  ctx.state.redis = redis;
   return await ctx.next();
 });
 
